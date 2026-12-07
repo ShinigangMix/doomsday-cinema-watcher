@@ -2,6 +2,7 @@ import json
 import os
 import requests
 from playwright.sync_api import sync_playwright
+import re
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 STATE_FILE = "seen_showtimes.json"
@@ -12,7 +13,7 @@ TARGETS = [
     {"name": "SM North EDSA", "url": "https://www.smcinema.com/sites/SM-City-North-Edsa/2002"},
 ]
 
-TARGET_DATES = ["18Dec", "19Dec", "21Dec"]
+TARGET_DATES = [r"18\s*Dec", r"19\s*Dec", r"21\s*Dec"]
 MOVIE_KEYWORD = "DOOMSDAY"
 
 
@@ -29,7 +30,7 @@ def save_seen(seen_set):
 
 
 def send_discord_alert(lines):
-    msg = "@Shin **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
+    msg = "@everyone **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
     requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
 
 
@@ -50,7 +51,11 @@ def scrape_schedules():
                     page.wait_for_timeout(500)
 
                 for date_str in TARGET_DATES:
-                    date_tab = page.locator(f"text=/{date_str}/i").first
+                    date_tab = (
+    page.locator("button, a, [role='tab'], div, span")
+    .filter(has_text=re.compile(date_str, re.IGNORECASE))
+    .first
+)
                     if date_tab.count() > 0:
                         date_tab.click()
                         page.wait_for_timeout(1500)

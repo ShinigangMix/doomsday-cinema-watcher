@@ -73,7 +73,6 @@ if __name__ == "__main__":
     seen = load_seen()
     current = scrape_schedules()
     new_items = sorted(current - seen)
-    new_items = ["[Test] Sample screening slot"]
     if new_items:
         print("New slots found:", new_items)
         send_discord_alert(new_items)

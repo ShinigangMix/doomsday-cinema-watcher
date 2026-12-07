@@ -29,7 +29,7 @@ def save_seen(seen_set):
 
 
 def send_discord_alert(lines):
-    msg = "@everyone **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
+    msg = "@.shinigang **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
     requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
 
 
@@ -73,7 +73,6 @@ if __name__ == "__main__":
     seen = load_seen()
     current = scrape_schedules()
     new_items = sorted(current - seen)
-    new_items = ["[Test] Sample screening slot"]
     if new_items:
         print("New slots found:", new_items)
         send_discord_alert(new_items)

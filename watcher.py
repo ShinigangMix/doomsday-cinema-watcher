@@ -29,7 +29,7 @@ def save_seen(seen_set):
 
 
 def send_discord_alert(lines):
-    msg = "@.shinigang **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
+    msg = "@Shin **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
     requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
 
 

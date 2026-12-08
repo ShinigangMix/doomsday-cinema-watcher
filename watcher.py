@@ -39,12 +39,29 @@ def scrape_schedules():
     found = set()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1920, "height": 1080})
 
         for cinema in TARGETS:
+            page = browser.new_page(
+                viewport={"width": 1920, "height": 1080},
+                user_agent=(
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/131.0.0.0 Safari/537.36"
+                ),
+                locale="en-PH",
+                timezone_id="Asia/Manila",
+            )
+            page.set_default_timeout(30000)
+
             try:
                 page.goto(cinema["url"], wait_until="domcontentloaded", timeout=45000)
                 page.wait_for_timeout(3000)
+
+                tile_count = page.locator(".v-date-picker-date").count()
+                preview = " | ".join(
+                    line.strip() for line in page.inner_text("body").splitlines() if line.strip()
+                )[:220]
+                print(f"[{cinema['name']}] title={page.title()!r} tiles={tile_count} preview={preview!r}")
 
                 accept_btn = page.locator("button:has-text('Accept')").first
                 if accept_btn.count() > 0 and accept_btn.is_visible():
@@ -77,6 +94,8 @@ def scrape_schedules():
                                     found.add(f"[{cinema['name']} - {clean_date}] {snippet}")
             except Exception as e:
                 print(f"Error checking {cinema['name']}: {e}")
+            finally:
+                page.close()
 
         browser.close()
 

@@ -13,7 +13,7 @@ TARGETS = [
     {"name": "SM North EDSA", "url": "https://www.smcinema.com/sites/SM-City-North-Edsa/2002"},
 ]
 
-TARGET_DATES = [r"18\s*Dec", r"19\s*Dec", r"21\s*Dec"]
+TARGET_DATES = [r"18\s*Dec", r"19\s*Dec", r"21\s*Dec", r"22\s*Dec", r"23\s*Dec"]
 MOVIE_KEYWORD = "DOOMSDAY"
 
 

@@ -1,8 +1,8 @@
 import json
 import os
+import re
 import requests
 from playwright.sync_api import sync_playwright
-import re
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 STATE_FILE = "seen_showtimes.json"
@@ -38,12 +38,12 @@ def scrape_schedules():
     found = set()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
+        page = browser.new_page(viewport={"width": 1920, "height": 1080})
 
         for cinema in TARGETS:
             try:
-                page.goto(cinema["url"], wait_until="networkidle", timeout=45000)
-                page.wait_for_timeout(2000)
+                page.goto(cinema["url"], wait_until="domcontentloaded", timeout=45000)
+                page.wait_for_timeout(3000)
 
                 accept_btn = page.locator("button:has-text('Accept')").first
                 if accept_btn.count() > 0 and accept_btn.is_visible():
@@ -51,22 +51,29 @@ def scrape_schedules():
                     page.wait_for_timeout(500)
 
                 for date_str in TARGET_DATES:
-                    date_tab = (
-    page.locator("button, a, [role='tab'], div, span")
-    .filter(has_text=re.compile(date_str, re.IGNORECASE))
-    .first
-)
+                    date_pattern = re.compile(date_str, re.IGNORECASE)
+                    date_tab = page.locator(".v-date-picker-date").filter(has_text=date_pattern).first
+
+                    # Fallback if SM Cinema uses a different tab element class
+                    if date_tab.count() == 0:
+                        date_tab = (
+                            page.locator("button, a, [role='tab']")
+                            .filter(has_text=date_pattern)
+                            .first
+                        )
+
                     if date_tab.count() > 0:
-                        date_tab.click()
-                        page.wait_for_timeout(1500)
+                        date_tab.dispatch_event("click")
+                        page.wait_for_timeout(2000)
 
                         body_text = page.inner_text("body")
                         if MOVIE_KEYWORD in body_text.upper():
                             lines = [l.strip() for l in body_text.splitlines() if l.strip()]
+                            clean_date = date_str.replace(r"\s*", " ")
                             for i, line in enumerate(lines):
                                 if MOVIE_KEYWORD in line.upper():
-                                    snippet = " | ".join(lines[i : i + 12])
-                                    found.add(f"[{cinema['name']} - {date_str}] {snippet}")
+                                    snippet = " | ".join(lines[i : i + 25])
+                                    found.add(f"[{cinema['name']} - {clean_date}] {snippet}")
             except Exception as e:
                 print(f"Error checking {cinema['name']}: {e}")
 

@@ -9,12 +9,14 @@ STATE_FILE = "seen_showtimes.json"
 
 TARGETS = [
     {"name": "TriNoma", "url": "https://www.ayalaallaccess.com/sites/Trinoma/1006"},
+    # Replace 1021 with the actual Vertis North site ID from ayalaallaccess.com/cinemas
     {"name": "Vertis North", "url": "https://www.ayalaallaccess.com/sites/Ayala-Malls-Vertis-North/1021"},
     {"name": "SM North EDSA", "url": "https://www.smcinema.com/sites/SM-City-North-Edsa/2002"},
 ]
 
 TARGET_DATES = [r"18\s*Dec", r"19\s*Dec", r"21\s*Dec", r"22\s*Dec", r"23\s*Dec"]
 MOVIE_KEYWORD = "DOOMSDAY"
+STOP_MARKERS = {"Coming soon", "Home"}
 
 
 def load_seen():
@@ -29,10 +31,28 @@ def save_seen(seen_set):
         json.dump(sorted(seen_set), f, indent=2)
 
 
+def extract_movie_snippet(lines, start_idx):
+    collected = []
+    for line in lines[start_idx : start_idx + 25]:
+        if line in STOP_MARKERS:
+            break
+        collected.append(line)
+    return " | ".join(collected)
+
+
 def send_discord_alert(lines):
-    msg = "@everyone **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
-    resp = requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
-    resp.raise_for_status()
+    header = "@everyone **New Avengers: Doomsday Screening(s) Detected!**\n"
+    chunk = header
+    for line in lines:
+        if len(chunk) + len(line) + 1 > 1900:
+            resp = requests.post(WEBHOOK_URL, json={"content": chunk}, timeout=15)
+            resp.raise_for_status()
+            chunk = line + "\n"
+        else:
+            chunk += line + "\n"
+    if chunk.strip():
+        resp = requests.post(WEBHOOK_URL, json={"content": chunk}, timeout=15)
+        resp.raise_for_status()
 
 
 def scrape_schedules():
@@ -90,7 +110,7 @@ def scrape_schedules():
                             clean_date = date_str.replace(r"\s*", " ")
                             for i, line in enumerate(lines):
                                 if MOVIE_KEYWORD in line.upper():
-                                    snippet = " | ".join(lines[i : i + 25])
+                                    snippet = extract_movie_snippet(lines, i)
                                     found.add(f"[{cinema['name']} - {clean_date}] {snippet}")
             except Exception as e:
                 print(f"Error checking {cinema['name']}: {e}")

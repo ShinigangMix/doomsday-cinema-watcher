@@ -31,14 +31,12 @@ def save_seen(seen_set):
 
 def send_discord_alert(lines):
     msg = "@everyone **New Avengers: Doomsday Screening(s) Detected!**\n" + "\n".join(lines)
-    requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
+    resp = requests.post(WEBHOOK_URL, json={"content": msg[:1950]}, timeout=15)
+    resp.raise_for_status()
 
 
 def scrape_schedules():
     found = set()
-    print(f"Total scraped items: {len(current)}")
-for item in sorted(current):
-    print("SCRAPED:", item[:120])
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1920, "height": 1080})
@@ -81,6 +79,10 @@ for item in sorted(current):
                 print(f"Error checking {cinema['name']}: {e}")
 
         browser.close()
+
+    print(f"Total scraped items: {len(found)}")
+    for item in sorted(found):
+        print("SCRAPED:", item[:120])
     return found
 
 

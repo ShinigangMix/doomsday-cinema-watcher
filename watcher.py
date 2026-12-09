@@ -10,7 +10,7 @@ STATE_FILE = "seen_showtimes.json"
 TARGETS = [
     {"name": "TriNoma", "url": "https://www.ayalaallaccess.com/sites/Trinoma/1006"},
     # Replace 1021 with the actual Vertis North site ID from ayalaallaccess.com/cinemas
-    {"name": "Vertis North", "url": "https://www.ayalaallaccess.com/sites/Ayala-Malls-Vertis-North/1021"},
+    {"name": "Vertis North", "url": "https://www.ayalaallaccess.com/sites/Ayala-Malls-Vertis-North/1017"},
     {"name": "SM North EDSA", "url": "https://www.smcinema.com/sites/SM-City-North-Edsa/2002"},
 ]
 
@@ -33,7 +33,7 @@ def save_seen(seen_set):
 
 def extract_movie_snippet(lines, start_idx):
     collected = []
-    for line in lines[start_idx : start_idx + 25]:
+    for line in lines[start_idx : start_idx + 60]:
         if line in STOP_MARKERS:
             break
         collected.append(line)
